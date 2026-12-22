@@ -1,0 +1,35 @@
+// Bump VERSION whenever you upload changed files, so phones pick up the new copy.
+const VERSION = 'nlg-v1';
+const CORE = [
+  './', './index.html', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './img/fire.webp', './img/happy.webp', './img/sad.webp', './img/santa.webp',
+  './snd/applause.mp3', './snd/boing.mp3', './snd/cash.mp3', './snd/correct.mp3',
+  './snd/drumroll.mp3', './snd/fanfare.mp3', './snd/fire.mp3', './snd/pick.mp3',
+  './snd/sad.mp3', './snd/undo.mp3', './snd/whoosh.mp3'
+];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // Page itself: network first so updates show, cache as backup for offline.
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('./index.html', c)); return r; })
+      .catch(() => caches.match('./index.html')));
+    return;
+  }
+  // Everything else (images, sounds, Google Fonts): cache first, fill cache on first use.
+  if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+      if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); }
+      return r;
+    })));
+  }
+});

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Newly Laid&#39;s Game</title>
+<meta name="claude:search" content="An adults-only Christmas party game modeled on the classic Newlywed Game. A host sets up couples, reads roast-style, Cards Against Humanity-flavoured questions about their wives at three heat levels, marks which couples matched answers, and tracks scores through two rounds of a host-set length and a final wager. The audience plays too, guessing which couple will be closest, awarding best-answer points, and winning if their right picks beat every couple's matches. Crimson and evergreen game-show look with falling snow, a scoreboard with cartoon mascot tallies and an on-fire streak marker, game-show sound effects, and the phone's built-in voice acting as the host for the opening, couple introductions and results.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Great+Vibes&family=DM+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#6b0f1f;--deep:#3d0812;--ink:#fff5ec;--soft:#f3c9cf;--pine:#1f5c3d;--gold:#ffd166;--card:#fff5ec;--cardink:#3d0812}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#8e1a2f,var(--bg) 45%,var(--deep));color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,.display{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:999px;padding:10px 20px;font-weight:800;cursor:pointer;background:var(--gold);color:var(--cardink)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid rgba(255,245,236,.4)}
+button.pine{background:var(--pine);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<meta name="theme-color" content="#6b0f1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Newly Laid's">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+<style>
+header{text-align:center;padding:28px 16px 8px}
+header h1{font-size:clamp(36px,8vw,64px);color:var(--ink);text-shadow:0 4px 0 var(--deep)}
+header p{margin:6px 0 0;color:var(--soft);font-weight:600}
+#mute{position:fixed;top:12px;right:12px;z-index:5;font-size:14px;padding:8px 16px;background:rgba(61,8,18,.8);color:var(--ink);border:2px solid rgba(255,245,236,.4)}
+#mute[aria-pressed=true]{opacity:.7}
+.tag{display:inline-block;background:var(--pine);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;margin-bottom:10px}
+</style>
+<button id="mute" aria-pressed="false">Sound on</button>
+<header>
+  <span class="tag">Adults only · 18+</span>
+  <h1>The Newly Laid's Game</h1>
+  <p>How well do you really know the one you're under the mistletoe with?</p>
+</header>
+
+<style>
+.panel{background:rgba(61,8,18,.55);border:1px solid rgba(255,245,236,.15);border-radius:24px;padding:20px;backdrop-filter:blur(4px)}
+#setup h2{font-size:28px;margin-bottom:12px}
+.couple{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:10px}
+.couple input,.addq input,.addq select{width:100%;padding:10px 14px;border-radius:12px;border:2px solid transparent;background:var(--card);color:var(--cardink)}
+.couple span{font-family:Shrikhand,serif;color:var(--gold)}
+.x{background:transparent;color:var(--soft);padding:0;font-size:22px}
+.heat{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.heat label{flex:1 1 160px;cursor:pointer}
+.heat input{position:absolute;opacity:0}
+.heat div{border:2px solid rgba(255,245,236,.3);border-radius:16px;padding:10px 14px;min-height:44px}
+.heat input:checked+div{border-color:var(--gold);background:rgba(255,209,102,.12)}
+.heat input:focus-visible+div{outline:3px solid var(--gold)}
+.heat b{display:block}.heat small{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.qpr{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 18px}
+.qpr label{display:flex;align-items:center;gap:10px;font-weight:800}
+.qpr input{width:84px;padding:10px 12px;border-radius:12px;border:0;background:var(--card);color:var(--cardink);text-align:center}
+.qpr p{margin:0;color:var(--soft);font-size:14px;flex:1 1 200px}
+.rules{color:var(--soft);font-size:15px;margin:16px 0 0;padding-left:20px}
+.rules li{margin-bottom:4px}
+.cur{font-family:"Great Vibes",cursive;font-size:clamp(30px,6vw,44px);color:var(--gold);line-height:1.15;min-height:1.2em;margin:2px 0 6px;overflow-wrap:anywhere}
+.entry{background:rgba(31,92,61,.35);border:2px solid var(--pine);border-radius:20px;padding:16px;margin-bottom:16px}
+.entry h3{margin:0 0 8px;font-family:Shrikhand,serif;font-weight:400;font-size:22px}
+.entry label{display:block;font-weight:800;margin-top:6px}
+.entry input{width:100%;padding:12px 14px;border-radius:12px;border:0;background:var(--card);color:var(--cardink);font-size:20px}
+.entry input.say{font-size:15px;padding:8px 12px;background:rgba(255,245,236,.85);margin-top:2px}
+.clist{display:grid;gap:8px;margin-bottom:14px}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;background:rgba(255,245,236,.08);border-radius:16px;padding:6px 12px}
+.crow .cur{font-size:clamp(26px,5vw,36px);margin:0}
+.crow small{color:var(--soft);font-weight:800}
+.voice{margin:0 0 18px}
+.voice summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:6px}
+.vgrid label{font-weight:800;font-size:14px;display:grid;gap:4px}
+.vgrid select{padding:10px;border-radius:12px;border:0;background:var(--card);color:var(--cardink);width:100%}
+</style>
+<section id="setup" class="wrap">
+  <div class="panel">
+    <h2>Who's playing?</h2>
+    <div class="clist" id="couples"></div>
+    <div class="entry">
+      <h3 id="entryT">Couple 1</h3>
+      <label for="eA">Him</label><input id="eA" autocomplete="off" enterkeyhint="next" placeholder="Type his name">
+      <div class="cur" id="cA"></div>
+      <input id="eAs" class="say" autocomplete="off" placeholder="Host says it like… (optional, e.g. Brit-nee)" aria-label="How the host should say his name">
+      <label for="eB" style="margin-top:12px">Her</label><input id="eB" autocomplete="off" enterkeyhint="done" placeholder="Type her name">
+      <div class="cur" id="cB"></div>
+      <input id="eBs" class="say" autocomplete="off" placeholder="Host says it like… (optional)" aria-label="How the host should say her name">
+      <div class="row" style="margin-top:14px"><button class="pine" id="saveCouple">Next couple →</button><button class="ghost" id="testNames">🔊 Hear their names</button></div>
+    </div>
+    <details class="voice"><summary>🎙️ Host voice settings</summary>
+      <div class="vgrid">
+        <label>Voice<select id="vName"></select></label>
+        <label>Pitch <input id="vPitch" type="range" min="0.3" max="1.6" step="0.05"></label>
+        <label>Talking speed <input id="vRate" type="range" min="0.6" max="1.6" step="0.05"></label>
+        <label>Fine print speed <input id="vFast" type="range" min="0.75" max="10" step="0.25"></label>
+      </div>
+      <p style="color:var(--soft);font-size:14px;margin:8px 0 0">On iPhone, download a free Enhanced or Premium voice (Settings → Accessibility → Spoken Content → Voices → English), then pick it here. ★ marks the better ones.</p>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="vTest">Test the voice</button></div>
+    </details>
+    <h2 style="font-size:22px">How spicy is this crowd?</h2>
+    <div class="heat" id="heatPick"></div>
+    <h2 style="font-size:22px">How many questions per round?</h2>
+    <div class="qpr">
+      <label for="q1">Round 1<input id="q1" type="number" min="1" max="25" inputmode="numeric"></label>
+      <label for="q2">Round 2<input id="q2" type="number" min="1" max="25" inputmode="numeric"></label>
+      <p>Plus one final wager question. Skipped questions don't count.</p>
+    </div>
+    <div class="row"><button id="start">Showtime →</button></div>
+    <ol class="rules">
+      <li>Give every player a small whiteboard and a marker.</li>
+      <li><b>Round 1 (10 pts):</b> the man in each couple guesses how his partner will answer. Everyone writes their answer down, then everyone reads their answers aloud.</li>
+      <li><b>Round 2 (20 pts):</b> same again: men guess, everyone writes and reads aloud, for double points.</li>
+      <li><b>Naughty or Nice Wager:</b> each couple bets any part of their score on one last question. Match it and win the bet; miss and lose it.</li>
+      <li><b>Scorekeeping:</b> every match earns a Santa on your row. Miss more than 2 in a row and your couple is officially on fire until you match again.</li>
+      <li><b>The Crowd:</b> before answers are read, everyone not on the hot seat agrees on which couple will be closest. If nobody matches, the crowd awards the best answer half points. A crowd pick scores 1 when that couple matches, or half a point when that couple wins best answer. If the crowd ends with more right picks than any couple has matches, the crowd wins.</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.host{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:20px 0}
+.host button{min-height:110px;border-radius:24px;font-size:clamp(20px,3.4vw,26px);font-family:Shrikhand,serif;font-weight:400}
+.onair{display:inline-block;margin-top:8px;font-weight:800;color:var(--soft);min-height:1.5em}
+.onair.live{color:var(--gold)}
+.onair.live::before{content:"● ";color:#ff4d5e}
+.big{min-height:64px;font-size:20px;padding:12px 32px}
+</style>
+<section id="intro" class="wrap">
+  <div class="panel">
+    <h2 style="font-size:clamp(32px,6vw,52px);color:var(--gold)">It's showtime!</h2>
+    <div class="onair" id="airI"></div>
+    <div class="host">
+      <button id="hWelcome">🎤 Welcome</button>
+      <button id="hMeet">💑 Meet the couples</button>
+    </div>
+    <div class="row" style="justify-content:center"><button class="pine big" id="goPlay">Start the game →</button><button class="ghost hStop">Stop the host</button><button class="ghost" id="hBack">← Setup</button></div>
+  </div>
+</section>
+
+<style>
+#game{display:none}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+.roundbar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.roundbar h2{font-size:clamp(24px,4vw,34px)}
+.pill{background:var(--gold);color:var(--cardink);font-weight:800;border-radius:999px;padding:4px 14px;font-size:14px}
+.qcard{background:var(--card);color:var(--cardink);border-radius:28px;padding:28px 24px;min-height:300px;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 14px 0 var(--deep);position:relative}
+.qcard .who{font-weight:800;color:var(--pine);text-transform:none;margin-bottom:10px}
+.qcard .q{font-family:Shrikhand,serif;font-size:clamp(24px,4.4vw,40px);line-height:1.15}
+.qcard .lvl{position:absolute;top:14px;right:18px;font-size:13px;font-weight:800;color:#a3243a}
+.qcard .count{position:absolute;top:14px;left:18px;font-size:13px;font-weight:600;color:#7a4a52}
+.match{margin-top:22px}
+.match h3{margin:0 0 8px;font-size:16px}
+.mbtns{display:flex;flex-wrap:wrap;gap:8px}
+.mbtns button{background:transparent;color:var(--ink);border:2px solid rgba(255,245,236,.5)}
+.mbtns button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.mbtns button[aria-pressed=true]::before{content:"✓ "}
+.mbtns.crowd button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--cardink)}
+.mbtns.crowd button[aria-pressed=true]::before{content:"👀 "}
+.srow.crowdrow{border-top:2px dashed rgba(255,209,102,.5);margin-top:6px}
+.srow small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.controls{margin-top:18px}
+.score h2{font-size:26px;margin-bottom:10px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,245,236,.15)}
+.srow b{display:block;overflow-wrap:anywhere}
+.srow .pts{font-family:Shrikhand,serif;font-size:28px;color:var(--gold)}
+.bar{grid-column:1/-1;height:8px;border-radius:8px;background:rgba(255,245,236,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.st{width:38px;height:38px;object-fit:contain;vertical-align:middle;margin-right:6px}
+.st.fire{animation:flick .45s infinite alternate}
+@keyframes flick{from{transform:rotate(-5deg) scale(1)}to{transform:rotate(5deg) scale(1.1)}}
+.tally{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
+.tally img{width:24px;height:26px;object-fit:contain}
+.srow.onfire{background:linear-gradient(90deg,rgba(255,122,0,.3),transparent);border-radius:12px;padding-inline:6px}
+#popBox{position:absolute;right:8px;bottom:-34px;width:130px;pointer-events:none;opacity:0;transform:scale(.3) rotate(-15deg);transition:opacity .3s,transform .4s cubic-bezier(.2,1.6,.4,1);text-align:center;z-index:2}
+#popBox.on{opacity:1;transform:scale(1) rotate(0)}
+#popBox img{width:100%;height:150px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#popBox span{display:block;background:#ff7a00;color:#fff;font-weight:800;border-radius:999px;font-size:13px;padding:2px 8px}
+#popBox span:empty{display:none}
+.wager{display:grid;gap:8px;margin-top:10px}
+.wager label{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center}
+.wager input{padding:8px 12px;border-radius:10px;border:0;background:var(--card);color:var(--cardink);width:100%}
+.addq{margin-top:16px}
+.addq summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.addq .row>*{flex:1 1 200px}
+</style>
+<section id="game" class="wrap">
+  <div class="board">
+    <div>
+      <div class="roundbar"><h2 id="roundTitle">Round 1</h2><span class="pill" id="roundPts">10 points a match</span></div>
+      <div class="qcard" aria-live="polite">
+        <span class="count" id="qCount"></span><span class="lvl" id="qLvl"></span>
+        <div class="who" id="qWho"></div>
+        <div class="q" id="qText"></div>
+        <div id="popBox" aria-live="polite"><img id="popImg" alt=""><span id="popTxt"></span></div>
+      </div>
+      <div class="panel" id="wagerBox" style="display:none;margin-top:22px">
+        <h3 style="margin:0">Place your bets</h3>
+        <p style="margin:4px 0 0;color:var(--soft);font-size:15px">Each couple bets up to their current score before the final question is read.</p>
+        <div class="wager" id="wagers"></div>
+      </div>
+      <div class="match"><h3>The Crowd picks: who'll be closest?</h3><div class="mbtns crowd" id="cbtns"></div></div>
+      <div class="match"><h3 id="matchLabel">Who matched?</h3><div class="mbtns" id="mbtns"></div></div>
+      <div class="match" id="bestBox" style="display:none"><h3 id="bestLabel">Nobody matched. Crowd, award the best answer:</h3><div class="mbtns" id="bbtns"></div></div>
+      <div class="row controls">
+        <button id="next">Next question</button>
+        <button class="ghost" id="skip">Skip this one</button>
+        <button class="ghost" id="endRound">End round</button>
+      </div>
+      <details class="addq">
+        <summary>+ Write your own question</summary>
+        <div class="row">
+          <input id="customQ" placeholder="What's the one thing she'll never let you live down?" aria-label="Your question">
+          <select id="customLvl" aria-label="Heat level"><option value="0">Mild Roast</option><option value="1">Sleeping on the Couch</option><option value="2">Divorce Papers</option></select>
+          <button class="pine" id="addQ">Add to deck</button>
+        </div>
+      </details>
+    </div>
+    <aside class="panel score">
+      <h2>Scoreboard</h2>
+      <div id="scores"></div>
+      <div class="row" style="margin-top:16px"><button class="ghost" id="restart">New game</button></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+#final,#intro,#loser{display:none;text-align:center}
+#final h2,#loser h2{font-size:clamp(36px,7vw,60px);color:var(--gold)}
+#final .champs,#loser .champs{font-family:Shrikhand,serif;font-size:clamp(28px,5vw,44px);margin:12px 0 20px}
+#finalList{max-width:520px;margin:0 auto 20px;text-align:left}
+</style>
+<section id="final" class="wrap">
+  <div class="panel">
+    <h2 id="winH">The results are in…</h2>
+    <div class="onair" id="airF"></div>
+    <div class="host" id="winBtns"><button id="hWinner">🎤 And the winner is…</button></div>
+    <div id="winReveal" style="display:none"><div class="champs" id="champs"></div><div id="finalList"></div></div>
+    <div class="row" style="justify-content:center"><button class="big" id="toLoser">And the loser is… →</button><button class="ghost hStop">Stop the host</button></div>
+  </div>
+</section>
+<section id="loser" class="wrap">
+  <div class="panel">
+    <h2>But wait…</h2>
+    <div class="onair" id="airL"></div>
+    <div class="champs" id="losers" style="display:none"></div>
+    <p id="trophyMsg" style="display:none;font-size:18px;max-width:600px;margin:0 auto 10px">Come on down and collect the Golden Trophy! Guard it with your life, and bring it back next Christmas for the next loser.</p>
+    <div class="host"><button id="hFine">⚡ 1. The fine print</button><button id="hLoser">🎤 2. And the loser is…</button></div>
+    <div class="row" style="justify-content:center"><button id="again">Play again</button><button class="ghost hStop">Stop the host</button></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const HEAT=[{n:"Mild Roast",d:"Petty, harmless, still annoying"},{n:"Sleeping on the Couch",d:"Spicy and a little personal"},{n:"Divorce Papers",d:"No filter, no mercy"}];
+const DECK=[
+// Mild Roast
+[0,"What's the most annoying noise you make, according to her?"],
+[0,"What chore does she say you 'do' but actually make worse?"],
+[0,"What would she say you waste the most money on?"],
+[0,"How long does she think your 'quick look at my phone' actually lasts?"],
+[0,"Which of your friends does she secretly wish would move away?"],
+[0,"What's the dumbest argument you two have ever had?"],
+[0,"What would she rename you in her phone if she was being honest?"],
+[0,"What does she say you're really doing when you're 'resting your eyes'?"],
+[0,"If she could delete one of your habits overnight, which one goes?"],
+[0,"What's the worst gift you've ever given her?"],
+[0,"Which member of your family does she tolerate the least?"],
+[0,"What does she think you'd be doing right now if she'd never met you?"],
+// Sleeping on the Couch
+[1,"Which celebrity would she leave you for without packing a bag?"],
+[1,"What's your most disgusting habit, according to her?"],
+[1,"On a scale of 1–10, how does she rate your dancing?"],
+[1,"What's one thing she has pretended to enjoy for your sake?"],
+[1,"If she had to write your dating profile, what's the first line?"],
+[1,"How many minutes does she say you spend on the toilet with your phone?"],
+[1,"What's her nickname for you when she's mad?"],
+[1,"What's the one thing she wishes you'd do without being asked?"],
+[1,"What would she say is your weakest skill in bed: stamina, technique, or staying awake?"],
+[1,"If your bedroom moves were a kitchen appliance, which one would she pick?"],
+[1,"What would she say is your most-used excuse for getting out of something?"],
+[1,"Which of your outfits does she want to secretly throw away?"],
+[1,"What's the most embarrassing thing you've ever done in front of her parents?"],
+// Divorce Papers
+[2,"What does she think you're thinking about during sex?"],
+[2,"What did she really think the first time she saw you naked?"],
+[2,"Out of 10, how would she rate your last performance?"],
+[2,"What's the weirdest thing she's caught you doing when you thought you were alone?"],
+[2,"What's the one thing in the bedroom she will never try, no matter how many times you ask?"],
+[2,"If your sex life were a movie, what would she title it?"],
+[2,"Who's the hottest person she's caught you checking out?"],
+[2,"What sound does she say you make at the finish line?"],
+[2,"What would she trade you for: a week alone, a million dollars, or a really good nap?"],
+[2,"What fake excuse has she used most to get out of sex?"],
+[2,"What's the worst text you've ever sent her?"],
+[2,"What's one thing about your body she'd return if it came with a receipt?"]
+];
+const FINAL=["If she could change one thing about you with a magic wand, what would it be?","If she could get away with one thing with zero consequences, what would she do?"];
+const ROUNDS=[{t:"Round 1",p:10,who:1},{t:"Round 2",p:20,who:1},{t:"Naughty or Nice Wager",p:0,who:0}];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fresh=()=>({screen:"setup",couples:[],vName:"",vPitch:.8,vRate:.95,vFast:1.5,winShown:0,loseShown:0,heat:1,custom:[],round:0,deck:[],qi:0,matched:[],asked:0,wagers:[],finalQ:"",crowd:0,pick:null,best:null,qpr:[5,5]});
+const lim=r=>Math.max(1,Math.min(25,+(S.qpr||[5,5])[r]||5));
+const anyMatch=()=>S.matched.some(Boolean);
+function settleCrowd(){
+  const any=anyMatch();
+  if(S.pick!=null){if(S.matched[S.pick])S.crowd=(S.crowd||0)+1;else if(!any&&S.best===S.pick)S.crowd=(S.crowd||0)+0.5}
+  S.couples.forEach((c,i)=>{if(S.matched[i]){c.hits=(c.hits||0)+1;c.miss=0;c.last=1}else{c.miss=(c.miss||0)+1;c.last=-1}});
+  S.pick=null;S.best=null;
+}
+let S;
+
+// sound effects, synthesized live
+let AC;
+function ac(){if(S.mute)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+function tone(f,t0,d,type,vol,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function noise(t0,d,vol,hp){const a=ac();if(!a)return;const b=a.createBuffer(1,Math.ceil(a.sampleRate*d),a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type="highpass";fl.frequency.value=hp||1000;g.gain.value=vol||.15;s.connect(fl).connect(g).connect(a.destination);s.start(a.currentTime+t0)}
+const SFX={
+  ding:()=>{tone(880,0,.25,"triangle",.25);tone(1320,.08,.45,"triangle",.2)},
+  undo:()=>tone(420,0,.2,"sine",.15,200),
+  pick:()=>tone(300,0,.14,"square",.07,900),
+  whoosh:()=>noise(0,.35,.14,2200),
+  boing:()=>{tone(180,0,.15,"sine",.28,520);tone(520,.15,.3,"sine",.22,160)},
+  sad:()=>[392,370,349,330].forEach((f,i)=>tone(f,i*.38,i==3?1:.36,"sawtooth",.07,i==3?290:0)),
+  cash:()=>{noise(0,.12,.1,5000);tone(1568,.05,.12,"square",.07);tone(2093,.13,.35,"square",.07)},
+  fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,i==3?.8:.16,"triangle",.22)),
+  drum:()=>{for(let i=0;i<16;i++)noise(i*.05,.05,.08+i*.012,250);tone(110,.82,.5,"sine",.35)},
+  applause:()=>{for(let i=0;i<40;i++)noise(i*.06+Math.random()*.05,.05,.1,1500)},
+  fire:()=>{noise(0,.6,.18,400);for(let i=0;i<24;i++)noise(.1+i*.05+Math.random()*.04,.03,.2,900);tone(200,0,.7,"sawtooth",.06,60)}
+};
+// recorded-quality effects from snd/*.mp3; the synth versions above are only a fallback while files load
+const FILES={ding:"correct",undo:"undo",pick:"pick",whoosh:"whoosh",boing:"boing",sad:"sad",cash:"cash",fanfare:"fanfare",drum:"drumroll",applause:"applause",fire:"fire"};
+const BUF={},playing=new Set();
+(function preload(){let c;try{c=AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  for(const[k,f]of Object.entries(FILES))fetch(`snd/${f}.mp3`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(d=>{BUF[k]=d}).catch(()=>{})})();
+for(const[k,synth]of Object.entries(SFX))SFX[k]=()=>{const a=ac();if(!a)return;const b=BUF[k];if(!b)return synth();try{const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=.95;s.connect(g).connect(a.destination);s.onended=()=>playing.delete(s);playing.add(s);s.start()}catch(e){}};
+function stopAll(){for(const s of playing){try{s.stop()}catch(e){}}playing.clear()}
+let popT;
+function pop(k,txt){const b=$("popBox");$("popImg").src=`img/${k}.webp`;$("popImg").alt=k=="happy"?"Happy mascot":k=="sad"?"Sad mascot":"On fire";$("popTxt").textContent=txt||"";b.classList.remove("on");void b.offsetWidth;b.classList.add("on");clearTimeout(popT);popT=setTimeout(()=>b.classList.remove("on"),txt?2600:1500)}
+function status(i){const c=S.couples[i];if(S.matched[i])return"happy";if((c.miss||0)>=3)return"fire";if(c.last==-1)return"sad";if(c.last==1)return"happy";return""}
+function syncMute(){$("mute").textContent=S.mute?"Sound off":"Sound on";$("mute").setAttribute("aria-pressed",!!S.mute)}
+
+// host voice (phone's built-in speech)
+const SY=window.speechSynthesis;
+const GOOD=/enhanced|premium|natural|evan|nathan|aaron|guy|christopher|eric|andrew|davis|daniel|alex/i;
+const WELCOME=["Lyve, from the Egan family living room…","It's… The Newly Laid's Game!","Where couples find out just how well they really know each other. Let's meet tonight's contestants!"];
+const FINE="By participating in this game, all contestants hereby agree that the couple finishing in last place shall be awarded the Golden Trophy, and shall assume sole responsibility for its care, custody and display for a period of no less than three hundred sixty-five days. The losing couple is legally and morally obligated to return the trophy, in polished condition, to next year's Christmas gathering, where it will be re-awarded to that year's loser. Trophy may not be hidden, re-gifted, sold, pawned, or used as a doorstop. Failure to return the trophy will result in eternal family shame. All answers are final. Spouses' opinions do not reflect those of management. Side effects may include arguing in the car on the way home. No purchase necessary. Void where prohibited. Merry Christmas.";
+let ed=-1,sayId=0;
+function voices(){const v=SY?SY.getVoices():[];const en=v.filter(x=>/^en/i.test(x.lang));return(en.length?en:v).slice().sort((x,y)=>GOOD.test(y.name)-GOOD.test(x.name))}
+function fillVoices(){const sel=$("vName");if(!sel||!S)return;const list=voices();sel.innerHTML=`<option value="">Daniel (Enhanced) — default</option>`+list.map(v=>`<option value="${esc(v.name)}">${GOOD.test(v.name)?"★ ":""}${esc(v.name)} (${esc(v.lang)})</option>`).join("");sel.value=list.some(v=>v.name===S.vName)?S.vName:""}
+if(SY)SY.onvoiceschanged=fillVoices;
+function onAir(on){for(const id of["airI","airF","airL"]){const e=$(id);e.classList.toggle("live",on);e.textContent=on?"On air":""}}
+function say(lines,o={}){
+  const id=++sayId;let fired=0;const r=o.rate||+S.vRate||.95;
+  const done=()=>{if(fired||id!==sayId)return;fired=1;onAir(false);o.done&&o.done()};
+  if(!SY||S.mute){setTimeout(done,600);return}
+  SY.cancel();onAir(true);
+  const v=pickVoice();
+  lines.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t.t||t);if(v)u.voice=v;u.pitch=+S.vPitch||.8;u.rate=t.r||r;if(i===lines.length-1){u.onend=done;u.onerror=done}SY.speak(u)});
+  setTimeout(done,lines.map(t=>t.t||t).join(" ").length*90/r+4000);
+}
+function pickVoice(){const all=SY?SY.getVoices():[];const d=x=>/daniel/i.test(x.name);return all.find(x=>S.vName&&x.name===S.vName)||all.find(x=>d(x)&&/enhanced|premium/i.test(x.name+" "+x.voiceURI))||all.find(d)}
+function hush(){sayId++;if(SY)SY.cancel();onAir(false)}
+const coupleSay=(c,i)=>{const n=names(c,i);return `${(c.as||"").trim()||n.a} and ${(c.bs||"").trim()||n.b}`};
+
+function save(){try{localStorage.setItem("nlg",JSON.stringify(S))}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function names(c,i){return{a:c.a.trim()||`Player ${i*2+1}`,b:c.b.trim()||`Player ${i*2+2}`}}
+function cname(c,i){const n=names(c,i);return `${n.a} & ${n.b}`}
+
+function loadEntry(){const c=ed>=0?S.couples[ed]:{};$("eA").value=c.a||"";$("eB").value=c.b||"";$("eAs").value=c.as||"";$("eBs").value=c.bs||"";$("cA").textContent=c.a||"";$("cB").textContent=c.b||"";$("entryT").textContent=ed>=0?`Editing couple ${ed+1}`:`Couple ${S.couples.length+1}`;$("saveCouple").textContent=ed>=0?"Save changes":"Next couple →"}
+function saveEntry(){const c={a:$("eA").value.trim(),b:$("eB").value.trim(),as:$("eAs").value.trim(),bs:$("eBs").value.trim()};if(!c.a&&!c.b){$("eA").focus();return}
+  if(ed>=0)Object.assign(S.couples[ed],c);else if(S.couples.length<8)S.couples.push(c);ed=-1;SFX.ding();save();renderSetup();$("eA").focus()}
+function renderSetup(){
+  S.couples=S.couples.filter(c=>(c.a||"").trim()||(c.b||"").trim());
+  $("couples").innerHTML=S.couples.map((c,i)=>`<div class="crow"><small>${i+1}</small><div class="cur">${esc(c.a||"")} &amp; ${esc(c.b||"")}</div><button class="ghost" data-edit="${i}" aria-label="Edit couple ${i+1}">Edit</button><button class="x" data-del="${i}" aria-label="Remove couple ${i+1}">×</button></div>`).join("");
+  loadEntry();fillVoices();$("vPitch").value=S.vPitch;$("vRate").value=S.vRate;$("vFast").value=S.vFast;
+  $("q1").value=lim(0);$("q2").value=lim(1);
+  $("heatPick").innerHTML=HEAT.map((h,i)=>`<label><input type="radio" name="heat" value="${i}" ${S.heat==i?"checked":""}><div><b>${h.n}</b><small>${i==0?"Only":"Up to"} this level · ${h.d}</small></div></label>`).join("");
+}
+function buildDeck(){
+  const all=DECK.concat(S.custom).map((q,i)=>i).filter(i=>(DECK.concat(S.custom))[i][0]<=S.heat);
+  // weight toward chosen level: put chosen-level questions first-ish by shuffling then stable mix
+  return shuffle(all);
+}
+function allQ(){return DECK.concat(S.custom)}
+
+function show(id){for(const s of["setup","intro","game","final","loser"])$(s).style.display=s==id?"block":"none";window.scrollTo({top:0})}
+
+function renderGame(){
+  const R=ROUNDS[S.round];
+  $("roundTitle").textContent=R.t;
+  $("roundPts").textContent=R.p?`${R.p} points a match`:"Bet it all?";
+  const isFinal=S.round==2;
+  $("wagerBox").style.display=isFinal?"block":"none";
+  $("skip").style.display=isFinal?"none":"";
+  const last=!isFinal&&S.asked+1>=lim(S.round);
+  $("endRound").textContent=S.round==1?"Go to the Wager":isFinal?"Reveal the winners":last?"On to Round 2":"End round early";
+  $("endRound").classList.toggle("ghost",!(last||isFinal));
+  $("next").style.display=isFinal||last?"none":"";
+  let q,lvl;
+  if(isFinal){q=S.finalQ;lvl=2}
+  else{const item=allQ()[S.deck[S.qi]];if(!item){q="Out of questions! Tap End round.";lvl=S.heat}else{q=item[1];lvl=item[0]}}
+  $("qText").textContent=q;
+  $("qLvl").textContent=HEAT[lvl].n;
+  $("qCount").textContent=isFinal?"Final question":`Question ${S.asked+1} of ${lim(S.round)}`;
+  $("qWho").textContent=isFinal?"Both partners write down their answer secretly":"Men: guess how your wife will answer. Everyone writes it down, then reads aloud";
+  $("matchLabel").textContent=isFinal?"Who matched? (wins their bet)":"Who matched?";
+  $("mbtns").innerHTML=S.couples.map((c,i)=>`<button data-m="${i}" aria-pressed="${!!S.matched[i]}">${esc(cname(c,i))}</button>`).join("");
+  $("cbtns").innerHTML=S.couples.map((c,i)=>`<button data-c="${i}" aria-pressed="${S.pick===i}">${esc(cname(c,i))}</button>`).join("");
+  const showBest=!anyMatch();
+  $("bestBox").style.display=showBest?"block":"none";
+  $("bestLabel").textContent=isFinal?"Nobody matched? Crowd, pick the closest answer (counts for the crowd's guess only):":`Nobody matched? Crowd, award the best answer ${R.p/2} points:`;
+  $("bbtns").innerHTML=S.couples.map((c,i)=>`<button data-b="${i}" aria-pressed="${S.best===i}">${esc(cname(c,i))}</button>`).join("");
+  if(isFinal){
+    $("wagers").innerHTML=S.couples.map((c,i)=>`<label for="w${i}"><span>${esc(cname(c,i))} <small style="color:var(--soft)">(max ${score(i)})</small></span><input id="w${i}" type="number" min="0" max="${score(i)}" value="${S.wagers[i]??0}" data-w="${i}" inputmode="numeric"></label>`).join("");
+  }
+  renderScores();
+}
+function score(i){return S.couples[i].score||0}
+function renderScores(){
+  const max=Math.max(1,...S.couples.map((c,i)=>score(i)+pending(i)));
+  const top=Math.max(...S.couples.map((c,i)=>score(i)+pending(i)));
+  const h=i=>(S.couples[i].hits||0);
+  $("scores").innerHTML=S.couples.map((c,i)=>{const s=score(i)+pending(i);return `<div class="srow ${status(i)=="fire"?"onfire":""}"><b>${status(i)?`<img class="st ${status(i)}" src="img/${status(i)}.webp" alt="${status(i)=="fire"?"On fire":status(i)=="sad"?"Missed":"Matched"}">`:""}${esc(cname(c,i))}<small>${h(i)} match${h(i)==1?"":"es"}${(c.miss||0)>=3?` · ${c.miss} misses in a row`:""}</small><span class="tally">${'<img src="img/santa.webp" alt="">'.repeat(h(i)+(S.matched[i]?1:0))}</span></b><span class="pts">${s}</span><div class="bar"><i style="width:${s/max*100}%"></i></div></div>`}).join("")
+   +`<div class="srow crowdrow"><b>The Crowd<small>Needs more than ${Math.max(0,...S.couples.map((c,i)=>h(i)))} to win</small></b><span class="pts">${S.crowd||0}</span></div>`;
+}
+function pending(i){
+  if(S.round==2)return 0;
+  if(S.matched[i])return ROUNDS[S.round].p;
+  if(!anyMatch()&&S.best===i)return ROUNDS[S.round].p/2;
+  return 0;
+}
+function commit(){
+  S.couples.forEach((c,i)=>{c.score=score(i)+pending(i)});
+  settleCrowd();
+  S.matched=[];
+}
+function nextQ(skip){
+  const burning=skip?[]:S.couples.map((c,i)=>i).filter(i=>!S.matched[i]&&(S.couples[i].miss||0)==2);
+  if(skip)SFX.boing();
+  else if(burning.length){SFX.fire();pop("fire",`${burning.map(i=>cname(S.couples[i],i)).join(", ")} ${burning.length>1?"are":"is"} ON FIRE!`)}
+  else if(!anyMatch()&&S.best==null){SFX.sad();pop("sad")}
+  else SFX.whoosh();
+  if(!skip){commit();S.asked++}
+  else{S.matched=[];S.pick=null;S.best=null}
+  S.qi++;
+  if(S.qi>=S.deck.length){S.deck=buildDeck();S.qi=0}
+  save();renderGame();
+}
+function endRound(){
+  if(S.round==0)SFX.fanfare();
+  else if(S.round==1)SFX.drum();
+  else SFX.whoosh();
+  if(S.round<2){
+    commit();
+    S.round++;S.asked=0;
+    if(S.round==2){S.finalQ=FINAL[Math.floor(Math.random()*FINAL.length)];S.wagers=S.couples.map(()=>0)}
+    else{S.qi++;if(S.qi>=S.deck.length){S.deck=buildDeck();S.qi=0}}
+    save();renderGame();return;
+  }
+  // settle wager
+  S.couples.forEach((c,i)=>{const w=Math.min(Math.max(0,+S.wagers[i]||0),score(i));c.score=score(i)+(S.matched[i]?w:-w)});
+  settleCrowd();
+  S.matched=[];S.winShown=0;S.loseShown=0;S.screen="final";save();renderFinal();
+}
+function results(){const ranked=S.couples.map((c,i)=>({i,n:cname(c,i),s:score(i)})).sort((a,b)=>b.s-a.s);const best=ranked[0].s,low=ranked[ranked.length-1].s;const topHits=Math.max(0,...S.couples.map(c=>c.hits||0));return{ranked,topHits,cw:(S.crowd||0)>topHits,win:ranked.filter(r=>r.s===best),lose:ranked.filter(r=>r.s===low)}}
+function revealWin(){S.winShown=1;save();renderFinal();burst=180}
+function renderLoser(){show("loser");const R=results(),on=!!S.loseShown;$("losers").textContent=R.lose.map(r=>r.n).join(" and ");$("losers").style.display=on?"block":"none";$("trophyMsg").style.display=on?"block":"none";$("hLoser").style.display=on?"none":""}
+function renderFinal(){
+  show("final");
+  const on=!!S.winShown;$("winReveal").style.display=on?"block":"none";$("winBtns").style.display=on?"none":"";$("winH").textContent=on?"Merry Winners!":"The results are in…";
+  const {ranked,topHits,cw,win}=results();
+  const couplesWin=win.map(r=>r.n).join(" and ");
+  $("champs").textContent=cw?`The Crowd! (${S.crowd} right picks vs. ${topHits} matches)`:couplesWin;
+  $("finalList").innerHTML=(cw?`<p style="text-align:center;color:var(--soft)">Top couple on points: ${esc(couplesWin)}</p>`:"")+ranked.map((r,i)=>`<div class="srow"><b>${i+1}. ${esc(r.n)}</b><span class="pts">${r.s}</span></div>`).join("")+`<div class="srow crowdrow"><b>The Crowd<small>right picks</small></b><span class="pts">${S.crowd||0}</span></div>`;
+}
+
+function start(data){
+  S=Object.assign(fresh(),data&&data.screen?data:(()=>{try{return JSON.parse(localStorage.getItem("nlg"))||{}}catch(e){return{}}})());
+  if(!S.fp150){S.vFast=1.5;S.fp150=1}
+  if(!S.dan){S.vName="";S.dan=1}
+  syncMute();
+  if(S.screen=="game"){show("game");renderGame()}
+  else if(S.screen=="final"){renderFinal()}
+  else if(S.screen=="intro"){show("intro")}
+  else if(S.screen=="loser"){renderLoser()}
+  else{show("setup");renderSetup()}
+}
+
+for(const[k,cur]of[["eA","cA"],["eB","cB"]])$(k).addEventListener("input",e=>{$(cur).textContent=e.target.value});
+$("eA").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("eB").focus()}});
+$("eB").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveEntry()}});
+$("saveCouple").addEventListener("click",saveEntry);
+$("testNames").addEventListener("click",()=>{const a=$("eAs").value.trim()||$("eA").value.trim(),b=$("eBs").value.trim()||$("eB").value.trim();say([a||b?`${a} and ${b}`:"Type a name first"])});
+$("couples").addEventListener("click",e=>{const d=e.target.closest("[data-del]"),m=e.target.closest("[data-edit]");if(d){S.couples.splice(+d.dataset.del,1);ed=-1;save();renderSetup()}else if(m){ed=+m.dataset.edit;loadEntry();$("eA").focus()}});
+$("vName").addEventListener("change",e=>{S.vName=e.target.value;save()});
+for(const k of["vPitch","vRate","vFast"])$(k).addEventListener("input",e=>{S[k]=+e.target.value;save()});
+$("vTest").addEventListener("click",()=>say(WELCOME.slice(0,2)));
+$("vFast").addEventListener("change",()=>say([FINE.slice(0,160)],{rate:+S.vFast||1.5}));
+$("heatPick").addEventListener("change",e=>{S.heat=+e.target.value;save()});
+for(const [id,r] of [["q1",0],["q2",1]])$(id).addEventListener("input",e=>{S.qpr=[lim(0),lim(1)];if(e.target.value!=="")S.qpr[r]=Math.max(1,Math.min(25,+e.target.value||1));save()});
+$("start").addEventListener("click",()=>{if($("eA").value.trim()||$("eB").value.trim())saveEntry();if(S.couples.length<2){const b=$("start");b.textContent="Add at least 2 couples first";setTimeout(()=>{b.textContent="Showtime →"},2200);return}S.screen="intro";save();show("intro");SFX.fanfare()});
+$("goPlay").addEventListener("click",()=>{hush();S.couples.forEach(c=>{c.score=0;c.hits=0;c.miss=0;c.last=0});S.crowd=0;S.pick=null;S.best=null;S.round=0;S.asked=0;S.matched=[];S.deck=buildDeck();S.qi=0;S.winShown=0;S.loseShown=0;S.screen="game";save();show("game");renderGame();SFX.fanfare()});
+$("hBack").addEventListener("click",()=>{hush();S.screen="setup";save();show("setup");renderSetup()});
+$("hWelcome").addEventListener("click",()=>say(WELCOME,{done:()=>SFX.applause()}));
+$("hMeet").addEventListener("click",()=>say(["Ladies and gentlemen, let's meet tonight's couples!",...S.couples.map((c,i)=>`Give it up for ${coupleSay(c,i)}!`)],{done:()=>SFX.applause()}));
+$("hFine").addEventListener("click",()=>say([{t:"But first, a quick word from our legal department.",r:+S.vRate||.95},FINE],{rate:+S.vFast||1.5}));
+document.querySelectorAll(".hStop").forEach(b=>b.addEventListener("click",hush));
+$("hWinner").addEventListener("click",()=>{const R=results();say(["And the winner is…"],{done:()=>{SFX.drum();setTimeout(()=>{revealWin();SFX.fanfare();SFX.applause();say([(R.cw?"The Crowd":R.win.map(r=>coupleSay(S.couples[r.i],r.i)).join(", and "))+"! Congratulations!"])},2000)}})});
+$("toLoser").addEventListener("click",()=>{hush();S.screen="loser";save();renderLoser();SFX.whoosh()});
+$("hLoser").addEventListener("click",()=>{const R=results();say(["And now… the moment you've all been waiting for.","And the loser is…"],{done:()=>{SFX.drum();setTimeout(()=>{S.loseShown=1;save();renderLoser();SFX.sad();say([R.lose.map(r=>coupleSay(S.couples[r.i],r.i)).join(", and ")+"! Come on down and collect your Golden Trophy!"],{done:()=>SFX.applause()})},2000)}})});
+$("mute").addEventListener("click",()=>{S.mute=!S.mute;if(S.mute){stopAll();hush()}save();syncMute();SFX.pick()});
+$("mbtns").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const i=+b.dataset.m;S.matched[i]=!S.matched[i];if(S.matched[i]){SFX.ding();pop("happy")}else SFX.undo();save();renderGame()});
+$("cbtns").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;const i=+b.dataset.c;S.pick=S.pick===i?null:i;S.pick===i?SFX.pick():SFX.undo();save();renderGame()});
+$("bbtns").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const i=+b.dataset.b;S.best=S.best===i?null:i;S.best===i?SFX.cash():SFX.undo();save();renderGame()});
+$("wagers").addEventListener("input",e=>{const t=e.target;if(t.dataset.w){S.wagers[+t.dataset.w]=t.value;save()}});
+$("next").addEventListener("click",()=>nextQ(false));
+$("skip").addEventListener("click",()=>nextQ(true));
+$("endRound").addEventListener("click",endRound);
+$("addQ").addEventListener("click",()=>{const v=$("customQ").value.trim();if(!v)return;const lvl=+$("customLvl").value;S.custom.push([lvl,v]);SFX.pick();const idx=allQ().length-1;S.deck.splice(S.qi+1,0,idx);$("customQ").value="";save();$("addQ").textContent="Added — it's up next!";setTimeout(()=>$("addQ").textContent="Add to deck",1600)});
+const reset=()=>{hush();const keep=S.couples.map(c=>({a:c.a,b:c.b,as:c.as||"",bs:c.bs||""}));const h=S.heat,cu=S.custom,vo={vName:S.vName,vPitch:S.vPitch,vRate:S.vRate,vFast:S.vFast,mute:S.mute};S=fresh();Object.assign(S,vo);S.couples=keep;S.heat=h;S.custom=cu;save();show("setup");renderSetup()};
+$("restart").addEventListener("click",()=>{if($("restart").dataset.sure){delete $("restart").dataset.sure;reset();$("restart").textContent="New game"}else{$("restart").dataset.sure=1;$("restart").textContent="Tap again to confirm";setTimeout(()=>{delete $("restart").dataset.sure;$("restart").textContent="New game"},3000)}});
+$("again").addEventListener("click",reset);
+
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+
+// snow
+const cv=$("snow"),cx=cv.getContext("2d");let W,H,flakes=[],burst=0,conf=[];
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+size();addEventListener("resize",size);
+for(let i=0;i<70;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,s:.3+Math.random()*.9,d:Math.random()*6});
+function tick(){
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle="rgba(255,245,236,.8)";
+  for(const f of flakes){f.y+=f.s;f.x+=Math.sin((f.y+f.d*40)/40)*.4;if(f.y>H){f.y=-5;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}
+  if(burst>0){for(let i=0;i<4;i++)conf.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,c:["#ffd166","#1f5c3d","#fff5ec","#e8455e"][i]});burst--}
+  conf=conf.filter(p=>p.y<H+10);
+  for(const p of conf){p.x+=p.vx;p.y+=p.vy;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,7,11)}
+  if(!still)requestAnimationFrame(tick);
+}
+tick();
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body>
+</html>
