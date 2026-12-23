@@ -1,5 +1,5 @@
 // Bump VERSION whenever you upload changed files, so phones pick up the new copy.
-const VERSION = 'nlg-v1';
+const VERSION = 'nlg-v4';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

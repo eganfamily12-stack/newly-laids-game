@@ -71,6 +71,16 @@ header p{margin:6px 0 0;color:var(--soft);font-weight:600}
 .qpr p{margin:0;color:var(--soft);font-size:14px;flex:1 1 200px}
 .rules{color:var(--soft);font-size:15px;margin:16px 0 0;padding-left:20px}
 .rules li{margin-bottom:4px}
+.qdeck{margin:0 0 18px}
+.qdeck summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center}
+.qlv h4{margin:16px 0 6px;font-family:Shrikhand,serif;font-weight:400;font-size:18px;color:var(--gold)}
+.qi{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:left;background:rgba(255,245,236,.06);color:var(--ink);border-radius:12px;padding:6px 12px 6px 6px;margin-bottom:6px;font-weight:600}
+.qi span:first-child{font-size:24px;text-align:center;color:var(--gold);opacity:.3}
+.qi[aria-pressed=true]{background:rgba(255,209,102,.2)}
+.qi[aria-pressed=true] span:first-child{opacity:1}
+.qtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 8px}
+.qtools label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:800}
+.qtools input{width:22px;height:22px}
 .cur{font-family:"Great Vibes",cursive;font-size:clamp(30px,6vw,44px);color:var(--gold);line-height:1.15;min-height:1.2em;margin:2px 0 6px;overflow-wrap:anywhere}
 .entry{background:rgba(31,92,61,.35);border:2px solid var(--pine);border-radius:20px;padding:16px;margin-bottom:16px}
 .entry h3{margin:0 0 8px;font-family:Shrikhand,serif;font-weight:400;font-size:22px}
@@ -119,6 +129,11 @@ header p{margin:6px 0 0;color:var(--soft);font-weight:600}
       <label for="q2">Round 2<input id="q2" type="number" min="1" max="25" inputmode="numeric"></label>
       <p>Plus one final wager question. Skipped questions don't count.</p>
     </div>
+    <details class="qdeck"><summary id="qsum">⭐ Pick your questions</summary>
+      <p style="color:var(--soft);font-size:14px;margin:0">Tap a question to star it. Starred questions come up first (in random order) and are always included, even if they're spicier than the heat level above.</p>
+      <div class="qtools"><label><input type="checkbox" id="starOnly"> Only play starred questions</label><button class="ghost" id="clearStars">Clear all stars</button></div>
+      <div id="qlist"></div>
+    </details>
     <div class="row"><button id="start">Showtime →</button></div>
     <ol class="rules">
       <li>Give every player a small whiteboard and a marker.</li>
@@ -308,13 +323,20 @@ const DECK=[
 [2,"What would she trade you for: a week alone, a million dollars, or a really good nap?"],
 [2,"What fake excuse has she used most to get out of sex?"],
 [2,"What's the worst text you've ever sent her?"],
-[2,"What's one thing about your body she'd return if it came with a receipt?"]
+[2,"What's one thing about your body she'd return if it came with a receipt?"],
+// Added Dec 22 (Joshua's picks)
+[0,"What would her one-star review of you say?"],
+[1,"What red flag did she see early on and decide to ignore?"],
+[1,"If she could send you back to the factory for one upgrade, what would it be?"],
+[2,"If your body were a used car, what would she list under \"known issues\"?"],
+[2,"If your sex life were a weather forecast, what's today's forecast?"]
 ];
 const FINAL=["If she could change one thing about you with a magic wand, what would it be?","If she could get away with one thing with zero consequences, what would she do?"];
+const PICKS=[4,5,6,8,16,21,26,28,30,33,36,37,38,39,40,41].map(i=>DECK[i][1]);
 const ROUNDS=[{t:"Round 1",p:10,who:1},{t:"Round 2",p:20,who:1},{t:"Naughty or Nice Wager",p:0,who:0}];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fresh=()=>({screen:"setup",couples:[],vName:"",vPitch:.8,vRate:.95,vFast:1.5,winShown:0,loseShown:0,heat:1,custom:[],round:0,deck:[],qi:0,matched:[],asked:0,wagers:[],finalQ:"",crowd:0,pick:null,best:null,qpr:[5,5]});
+const fresh=()=>({screen:"setup",couples:[],vName:"",vPitch:.8,vRate:.95,vFast:1.5,stars:PICKS.slice(),starOnly:false,winShown:0,loseShown:0,heat:1,custom:[],round:0,deck:[],qi:0,matched:[],asked:0,wagers:[],finalQ:"",crowd:0,pick:null,best:null,qpr:[5,5]});
 const lim=r=>Math.max(1,Math.min(25,+(S.qpr||[5,5])[r]||5));
 const anyMatch=()=>S.matched.some(Boolean);
 function settleCrowd(){
@@ -389,14 +411,21 @@ function saveEntry(){const c={a:$("eA").value.trim(),b:$("eB").value.trim(),as:$
 function renderSetup(){
   S.couples=S.couples.filter(c=>(c.a||"").trim()||(c.b||"").trim());
   $("couples").innerHTML=S.couples.map((c,i)=>`<div class="crow"><small>${i+1}</small><div class="cur">${esc(c.a||"")} &amp; ${esc(c.b||"")}</div><button class="ghost" data-edit="${i}" aria-label="Edit couple ${i+1}">Edit</button><button class="x" data-del="${i}" aria-label="Remove couple ${i+1}">×</button></div>`).join("");
-  loadEntry();fillVoices();$("vPitch").value=S.vPitch;$("vRate").value=S.vRate;$("vFast").value=S.vFast;
+  loadEntry();fillVoices();renderQList();$("vPitch").value=S.vPitch;$("vRate").value=S.vRate;$("vFast").value=S.vFast;
   $("q1").value=lim(0);$("q2").value=lim(1);
   $("heatPick").innerHTML=HEAT.map((h,i)=>`<label><input type="radio" name="heat" value="${i}" ${S.heat==i?"checked":""}><div><b>${h.n}</b><small>${i==0?"Only":"Up to"} this level · ${h.d}</small></div></label>`).join("");
 }
 function buildDeck(){
-  const all=DECK.concat(S.custom).map((q,i)=>i).filter(i=>(DECK.concat(S.custom))[i][0]<=S.heat);
-  // weight toward chosen level: put chosen-level questions first-ish by shuffling then stable mix
-  return shuffle(all);
+  const all=allQ(),st=new Set(S.stars||[]),idx=all.map((q,i)=>i);
+  const fav=shuffle(idx.filter(i=>st.has(all[i][1])));
+  if(S.starOnly&&fav.length)return fav;
+  return fav.concat(shuffle(idx.filter(i=>!st.has(all[i][1])&&all[i][0]<=S.heat)));
+}
+function renderQList(){
+  const st=new Set(S.stars||[]),all=allQ();
+  $("qsum").textContent=`⭐ Pick your questions (${st.size} starred)`;
+  $("starOnly").checked=!!S.starOnly;
+  $("qlist").innerHTML=HEAT.map((h,l)=>`<div class="qlv"><h4>${h.n}</h4>${all.map((q,i)=>[q,i]).filter(([q])=>q[0]==l).map(([q,i])=>`<button class="qi" data-q="${i}" aria-pressed="${st.has(q[1])}"><span>★</span><span>${esc(q[1])}</span></button>`).join("")}</div>`).join("");
 }
 function allQ(){return DECK.concat(S.custom)}
 
@@ -495,6 +524,8 @@ function start(data){
   S=Object.assign(fresh(),data&&data.screen?data:(()=>{try{return JSON.parse(localStorage.getItem("nlg"))||{}}catch(e){return{}}})());
   if(!S.fp150){S.vFast=1.5;S.fp150=1}
   if(!S.dan){S.vName="";S.dan=1}
+  if(!S.picksV1){S.stars=[...new Set([...(S.stars||[]),...PICKS])];S.starOnly=false;S.picksV1=1}
+  if(!S.picksV2){S.stars=[...new Set([...(S.stars||[]),...PICKS.slice(11)])];S.picksV2=1}
   syncMute();
   if(S.screen=="game"){show("game");renderGame()}
   else if(S.screen=="final"){renderFinal()}
@@ -514,6 +545,9 @@ for(const k of["vPitch","vRate","vFast"])$(k).addEventListener("input",e=>{S[k]=
 $("vTest").addEventListener("click",()=>say(WELCOME.slice(0,2)));
 $("vFast").addEventListener("change",()=>say([FINE.slice(0,160)],{rate:+S.vFast||1.5}));
 $("heatPick").addEventListener("change",e=>{S.heat=+e.target.value;save()});
+$("qlist").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;const t=allQ()[+b.dataset.q][1];S.stars=S.stars||[];const k=S.stars.indexOf(t);if(k<0){S.stars.push(t);SFX.pick()}else{S.stars.splice(k,1);SFX.undo()}save();renderQList()});
+$("starOnly").addEventListener("change",e=>{S.starOnly=e.target.checked;save()});
+$("clearStars").addEventListener("click",()=>{S.stars=[];save();renderQList()});
 for(const [id,r] of [["q1",0],["q2",1]])$(id).addEventListener("input",e=>{S.qpr=[lim(0),lim(1)];if(e.target.value!=="")S.qpr[r]=Math.max(1,Math.min(25,+e.target.value||1));save()});
 $("start").addEventListener("click",()=>{if($("eA").value.trim()||$("eB").value.trim())saveEntry();if(S.couples.length<2){const b=$("start");b.textContent="Add at least 2 couples first";setTimeout(()=>{b.textContent="Showtime →"},2200);return}S.screen="intro";save();show("intro");SFX.fanfare()});
 $("goPlay").addEventListener("click",()=>{hush();S.couples.forEach(c=>{c.score=0;c.hits=0;c.miss=0;c.last=0});S.crowd=0;S.pick=null;S.best=null;S.round=0;S.asked=0;S.matched=[];S.deck=buildDeck();S.qi=0;S.winShown=0;S.loseShown=0;S.screen="game";save();show("game");renderGame();SFX.fanfare()});
@@ -534,7 +568,7 @@ $("next").addEventListener("click",()=>nextQ(false));
 $("skip").addEventListener("click",()=>nextQ(true));
 $("endRound").addEventListener("click",endRound);
 $("addQ").addEventListener("click",()=>{const v=$("customQ").value.trim();if(!v)return;const lvl=+$("customLvl").value;S.custom.push([lvl,v]);SFX.pick();const idx=allQ().length-1;S.deck.splice(S.qi+1,0,idx);$("customQ").value="";save();$("addQ").textContent="Added — it's up next!";setTimeout(()=>$("addQ").textContent="Add to deck",1600)});
-const reset=()=>{hush();const keep=S.couples.map(c=>({a:c.a,b:c.b,as:c.as||"",bs:c.bs||""}));const h=S.heat,cu=S.custom,vo={vName:S.vName,vPitch:S.vPitch,vRate:S.vRate,vFast:S.vFast,mute:S.mute};S=fresh();Object.assign(S,vo);S.couples=keep;S.heat=h;S.custom=cu;save();show("setup");renderSetup()};
+const reset=()=>{hush();const keep=S.couples.map(c=>({a:c.a,b:c.b,as:c.as||"",bs:c.bs||""}));const h=S.heat,cu=S.custom,vo={vName:S.vName,vPitch:S.vPitch,vRate:S.vRate,vFast:S.vFast,mute:S.mute,stars:S.stars||[],starOnly:!!S.starOnly,picksV1:S.picksV1,picksV2:S.picksV2,dan:S.dan,fp150:S.fp150};S=fresh();Object.assign(S,vo);S.couples=keep;S.heat=h;S.custom=cu;save();show("setup");renderSetup()};
 $("restart").addEventListener("click",()=>{if($("restart").dataset.sure){delete $("restart").dataset.sure;reset();$("restart").textContent="New game"}else{$("restart").dataset.sure=1;$("restart").textContent="Tap again to confirm";setTimeout(()=>{delete $("restart").dataset.sure;$("restart").textContent="New game"},3000)}});
 $("again").addEventListener("click",reset);
 
