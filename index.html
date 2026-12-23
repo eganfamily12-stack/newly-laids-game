@@ -125,6 +125,9 @@ body.scene header,body.scene #mute{display:none}
 #memName{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:clamp(30px,5vw,48px);margin:0;color:#fff;line-height:1.1}
 #memYears{font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;color:#b9b2a6;margin:8px 0 14px;letter-spacing:.04em}
 #memEpi{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:23px;color:#d6d0c6;margin:0 auto;max-width:540px}
+#memoriam{position:relative}
+#memVid{position:absolute;top:20px;right:20px;width:clamp(120px,17vw,250px);aspect-ratio:2/3;object-fit:cover;border:6px solid #b89b5e;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.6);background:#000;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+#memVid.vis{opacity:1}
 #memEnd{margin-top:30px;font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;color:#a9a39a}
 </style>
 <section id="hearth">
@@ -186,6 +189,7 @@ body.scene header,body.scene #mute{display:none}
 </svg>
 </section>
 <section id="memoriam">
+  <video id="memVid" src="vid/steven-dad.mp4" playsinline preload="auto"></video>
   <div class="mem">
     <div id="memTitle"><h2>In Memoriam</h2><p class="yr">2026</p></div>
     <div id="memCard">
@@ -704,10 +708,10 @@ const MEMORIAM=[
 const MEM_FINAL={n:"Somebody's Dignity",y:"Tonight – Tonight",e:"Will be taken from us later this evening. We'll find out whose."};
 // Stockings left to right: 1 star = players, 2 dots = In Memoriam (Alex), 3 striped = welcome, 4 snowflake = meet the couples, 5 holly = game, 6 navy heart = In Memoriam (Steven Dad)
 const SECRET_MEM="2",SECRET_GAME="5";
-let memT=[],memDone=false,memG=null,memSrc=[];
+let memT=[],memDone=false,memG=null,memSrc=[],memRaf=0;
 function bell(){tone(1568,0,.35,"triangle",.09);tone(2093,.07,.45,"triangle",.07);tone(2637,.14,.5,"triangle",.05)}
 function memMusic(){const a=ac();if(!a)return;memG=a.createGain();memG.gain.value=.6;memG.connect(a.destination);const prog=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]];let t=a.currentTime+.2;for(let bar=0;bar<21;bar++){prog[bar%4].forEach((f,i)=>{[0,1].forEach(o=>{const n=a.createOscillator(),g=a.createGain(),st=t+i*.6;n.type=o?"triangle":"sine";n.frequency.value=f*(o?2:1);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(o?.025:.07,st+.08);g.gain.exponentialRampToValueAtTime(.0001,st+2.6);n.connect(g).connect(memG);n.start(st);n.stop(st+2.8)})});t+=2.4}}
-function memClear(){memT.forEach(clearTimeout);memT=[];memSrc.forEach(x=>{try{x.stop()}catch(e){}});memSrc=[];if(memG){try{memG.disconnect()}catch(e){}memG=null}}
+function memClear(){cancelAnimationFrame(memRaf);const v=$("memVid");if(v){try{v.pause()}catch(e){}v.classList.remove("vis")}memT.forEach(clearTimeout);memT=[];memSrc.forEach(x=>{try{x.stop()}catch(e){}});memSrc=[];if(memG){try{memG.disconnect()}catch(e){}memG=null}}
 // narration clips: mem0 = intro over the title, each tribute's c = its clip, memF = the final one
 // Steven Dad version: one continuous reading; seconds into the clip where each card starts, then the closing line
 const DAD={cards:[5.78,17.43,25.7,32.18,39.94,47.28,54.0],end:61.77};
@@ -716,14 +720,20 @@ function startMem(dad){
   const T=$("memTitle"),C=$("memCard"),E=$("memEnd");[T,C,E].forEach(x=>x.classList.remove("vis"));
   memMusic();if(memG&&CB.mem0)memG.gain.value=.3;
   const list0=MEMORIAM.concat([MEM_FINAL]);
-  if(dad&&CB.memDad&&list0.length===DAD.cards.length){
-    const a=ac(),fill=m=>{$("memName").textContent=m.n;$("memYears").textContent=m.y;$("memEpi").textContent=m.e};
-    memT.push(setTimeout(()=>{T.classList.add("vis");if(a){const s=a.createBufferSource();s.buffer=CB.memDad;s.connect(a.destination);s.start();memSrc.push(s)}},700));
-    list0.forEach((m,i)=>{const at=700+DAD.cards[i]*1000;
-      if(i>0)memT.push(setTimeout(()=>C.classList.remove("vis"),at-1300));
-      memT.push(setTimeout(()=>{fill(m);C.classList.add("vis")},at))});
-    memT.push(setTimeout(()=>{E.classList.add("vis")},700+DAD.end*1000));
-    memT.push(setTimeout(()=>{memDone=true},700+DAD.end*1000+2500));
+  if(dad&&list0.length===DAD.cards.length){
+    const v=$("memVid"),fill=m=>{$("memName").textContent=m.n;$("memYears").textContent=m.y;$("memEpi").textContent=m.e};
+    if(memG)memG.gain.value=.25;
+    let idx=-1;v.currentTime=0;v.muted=!!S.mute;
+    const go=()=>{T.classList.add("vis");v.classList.add("vis");
+      const tick=()=>{const t=v.currentTime;let n=-1;DAD.cards.forEach((c,i)=>{if(t>=c)n=i});
+        const nx=DAD.cards[idx+1];if(idx>=0&&nx!==undefined&&t>=nx-1.3)C.classList.remove("vis");
+        if(n!==idx){idx=n;if(n>=0){fill(list0[n]);C.classList.add("vis")}}
+        if(t>=DAD.end)E.classList.add("vis");
+        if(v.ended||t>=DAD.end+2.2){memDone=true;if(v.ended){v.classList.remove("vis");return}}
+        memRaf=requestAnimationFrame(tick)};
+      memRaf=requestAnimationFrame(tick)};
+    const p=v.play();
+    if(p&&p.then)p.then(go).catch(()=>{v.muted=true;v.play().then(()=>{const a=ac();if(a&&CB.memDad){const s=a.createBufferSource();s.buffer=CB.memDad;s.connect(a.destination);s.start(0,v.currentTime);memSrc.push(s)}go()}).catch(()=>{})});else go();
     return}
   const dur=k=>CB[k]?CB[k].duration*1000:0;
   const play=k=>{const b=CB[k],a=ac();if(!b||!a)return;const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start();memSrc.push(s)};
@@ -743,7 +753,7 @@ $("hearthSvg").addEventListener("click",e=>{const s=e.target.closest(".stk");if(
   else if(k==="1")setTimeout(()=>{hush();show("players");renderSetup()},500);
   else if(k==="3")hostWelcome();
   else if(k==="4")hostMeet();
-  else if(k==="6")setTimeout(()=>startMem(true),700)});
+  else if(k==="6")startMem(true)});
 $("memoriam").addEventListener("click",()=>{if(memDone)leaveMem()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("memoriam").style.display==="block")leaveMem()});
 
