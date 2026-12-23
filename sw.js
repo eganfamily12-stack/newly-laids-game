@@ -1,5 +1,5 @@
 // Bump VERSION whenever you upload changed files, so phones pick up the new copy.
-const VERSION = 'nlg-v13';
+const VERSION = 'nlg-v21';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -9,7 +9,9 @@ const CORE = [
   './snd/sad.mp3', './snd/undo.mp3', './snd/whoosh.mp3',
   './snd/host/welcome.mp3', './snd/host/meet.mp3', './snd/host/win-lead.mp3',
   './snd/host/lose-lead.mp3', './snd/host/win-rachel-cory.mp3', './snd/host/win-matt-mel.mp3', './snd/host/win-steven-pria.mp3', './snd/host/win-joshua-brittney.mp3',
-  './snd/host/lose-joshua-brittney.mp3', './snd/host/lose-matt-mel.mp3', './snd/host/lose-rachel-cory.mp3', './snd/host/lose-steven-pria.mp3', './snd/host/fine.mp3'
+  './snd/host/lose-joshua-brittney.mp3', './snd/host/lose-matt-mel.mp3', './snd/host/lose-rachel-cory.mp3', './snd/host/lose-steven-pria.mp3', './snd/host/fine.mp3',
+  './snd/host/mem-0.mp3', './snd/host/mem-grandma.mp3', './snd/host/mem-jaime.mp3', './snd/host/mem-steven.mp3',
+  './snd/host/mem-final.mp3', './snd/host/mem-rachelcory.mp3', './snd/host/mem-mattmel.mp3', './snd/host/mem-nikki.mp3', './snd/host/mem-dad.mp3'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
